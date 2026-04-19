@@ -1,20 +1,26 @@
-# Use Node.js Alpine base image
-FROM node:alpine
 
-# Create and set the working directory inside the container
+# ===== Stage 1: Build Stage =====
+FROM node:alpine AS builder
+
 WORKDIR /app
 
-# Copy package.json and package-lock.json to the working directory
-COPY package.json package-lock.json /app/
-
-# Install dependencies
+# Copy dependency files first (to use cached layers)
+COPY package.json package-lock.json ./
 RUN npm install
 
-# Copy the entire codebase to the working directory
-COPY . /app/
+# Copy the full source code
+COPY . .
 
-# Expose the port your container app
-EXPOSE 3000    
+# ===== Stage 2: Production Stage =====
+FROM node:alpine
 
-# Define the command to start your application (replace "start" with the actual command to start your app)
+WORKDIR /app
+
+# Copy only necessary files from the builder stage
+COPY --from=builder /app ./
+
+# Expose the application port
+EXPOSE 3000
+
+# Start application
 CMD ["npm", "start"]
